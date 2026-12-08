@@ -1,0 +1,30 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('node:path');
+const { fail } = require('./utils/http');
+const { mutationQueue } = require('./utils/rbac');
+const { errorHandler } = require('./middleware/errors');
+function createApp(options = {}) {
+  const app = express();
+  const jwtSecret = options.jwtSecret || process.env.JWT_SECRET;
+  if (!jwtSecret) throw new Error('JWT_SECRET must be configured before starting the API.');
+  const accessTokenTtl = Number(options.accessTokenTtl ?? process.env.ACCESS_TOKEN_TTL ?? 3600);
+  if (!Number.isSafeInteger(accessTokenTtl) || accessTokenTtl < 1) throw new Error('ACCESS_TOKEN_TTL must be a positive integer.');
+  app.locals.jwtSecret = jwtSecret;
+  app.locals.accessTokenTtl = accessTokenTtl;
+  app.disable('x-powered-by');
+  app.set('query parser', 'simple');
+  const origins = (options.corsOrigins || process.env.CORS_ORIGINS || 'http://localhost:5500,http://127.0.0.1:5500,http://localhost:3001,http://127.0.0.1:3001').split(',').map(value => value.trim()).filter(Boolean);
+  app.use(cors({ origin: (origin, callback) => callback(null, !origin || origins.includes(origin)), methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'], exposedHeaders: ['Location'] }));
+  app.use(express.json({ limit: '100kb', strict: false }));
+  app.use('/api/v1', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, mutationQueue());
+  app.use('/api/v1', require('./routes/auth'));
+  app.use('/api/v1/users', require('./routes/users'));
+  app.use('/api/v1/roles', require('./routes/roles'));
+  app.use('/api/v1/permissions', require('./routes/permissions'));
+  app.use(express.static(path.resolve(__dirname, '../frontend')));
+  app.use((req, res) => fail(res, 404, 'ENDPOINT_NOT_FOUND', 'Endpoint không tồn tại.'));
+  app.use(errorHandler);
+  return app;
+}
+module.exports = { createApp };

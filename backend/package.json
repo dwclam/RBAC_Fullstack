@@ -1,0 +1,33 @@
+{
+  "name": "rbac-fullstack-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express / MongoDB RBAC API",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:deploy": "node seed.js && node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seed.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "demo": "node ../scripts/demo.cjs",
+    "check:ui": "node ../scripts/check-ui.cjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.18.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.2.0",
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.2",
+    "supertest": "^7.1.4"
+  }
+}

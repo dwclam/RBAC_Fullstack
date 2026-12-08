@@ -1,0 +1,31 @@
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      MONGODB_URI: mongodb://mongo:27017/rbac_fullstack
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or a root .env file}
+      ACCESS_TOKEN_TTL: 3600
+      CORS_ORIGINS: http://localhost:3001,http://127.0.0.1:3001
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Nguyễn Đức Lâm}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-lam.nd235360@sis.hust.edu.vn}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD before seeding}
+    depends_on:
+      mongo:
+        condition: service_healthy
+volumes:
+  mongo_data:

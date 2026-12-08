@@ -1,0 +1,26 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const { authenticate } = require('../middleware/auth');
+const { bodyFields, validateStrings, detail, invalidBody, fail, userView } = require('../utils/http');
+const router = express.Router();
+router.post('/auth/tokens', async (req, res) => {
+  const body = req.body || {};
+  const details = bodyFields(req.body, ['grantType', 'email', 'password']);
+  details.push(...validateStrings(body, { email: { min: 1, regex: /^\S+@\S+\.\S+$/, message: 'Email không đúng định dạng.' }, password: { min: 1, trim: false } }, ['email', 'password']));
+  if (body.grantType !== 'password') details.push(detail('grantType', 'UNSUPPORTED', "grantType phải là 'password'."));
+  if (details.length) return invalidBody(res, details);
+  const user = await User.findOne({ email: body.email.trim().toLowerCase(), status: { $ne: 'deleted' } }).select('+passwordHash');
+  const ok = user && await bcrypt.compare(body.password, user.passwordHash);
+  if (!ok) return fail(res, 401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+  if (user.status === 'locked') return fail(res, 403, 'ACCOUNT_LOCKED', 'Tài khoản đã bị khóa.');
+  user.lastLoginAt = new Date();
+  await user.save();
+  const expiresIn = req.app.locals.accessTokenTtl;
+  const accessToken = jwt.sign({ sub: String(user._id) }, req.app.locals.jwtSecret, { algorithm: 'HS256', expiresIn });
+  res.set('Cache-Control', 'no-store');
+  res.json({ tokenType: 'Bearer', accessToken, expiresIn });
+});
+router.get('/me', authenticate, (req, res) => res.json({ ...userView(req.user), permissions: [...req.permissions].sort() }));
+module.exports = router;

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: rbac-nguyen-duc-lam
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend run start:deploy
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: "3600"
+      - key: SEED_ADMIN_NAME
+        value: Nguyễn Đức Lâm
+      - key: SEED_ADMIN_EMAIL
+        value: lam.nd235360@sis.hust.edu.vn
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO_PASSWORD
+        sync: false
